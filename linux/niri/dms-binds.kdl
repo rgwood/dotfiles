@@ -183,10 +183,11 @@ binds {
     Mod+Ctrl+WheelScrollDown cooldown-ms=150 { move-column-to-workspace-down; }
     Mod+Ctrl+WheelScrollUp   cooldown-ms=150 { move-column-to-workspace-up; }
 
-    Mod+WheelScrollRight      { focus-column-right; }
-    Mod+WheelScrollLeft       { focus-column-left; }
-    Mod+Ctrl+WheelScrollRight { move-column-right; }
-    Mod+Ctrl+WheelScrollLeft  { move-column-left; }
+    // Flipped on purpose: the usual direction felt backwards on the MX Master's thumb wheel.
+    Mod+WheelScrollRight      { focus-column-left; }
+    Mod+WheelScrollLeft       { focus-column-right; }
+    Mod+Ctrl+WheelScrollRight { move-column-left; }
+    Mod+Ctrl+WheelScrollLeft  { move-column-right; }
 
     Mod+Shift+WheelScrollDown      { focus-column-right; }
     Mod+Shift+WheelScrollUp        { focus-column-left; }
