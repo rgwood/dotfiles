@@ -1,0 +1,14 @@
+// Overrides for settings that DMS's generated files (~/.config/niri/dms/*.kdl)
+// also set. config.kdl includes this after the DMS includes so these win.
+// It has to be a separate file: config.kdl can only have one `layout` node, and
+// the one in config.kdl comes before the DMS includes, so they'd override it.
+// Included sections merge field by field, so only what's set here changes.
+
+// DMS colours the focus ring with the wallpaper's primary colour, which by
+// definition blends into the wallpaper (especially in light mode). Use a fixed
+// cyan instead, which stands out against light and dark windows alike.
+layout {
+    focus-ring {
+        active-color "#0096c7"
+    }
+}

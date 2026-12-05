@@ -261,6 +261,9 @@ include optional=true "dms/outputs.kdl"
 include optional=true "dms/cursor.kdl"
 include optional=true "dms/input.kdl"
 
+// Our overrides for things the DMS files above also set (e.g. focus-ring colour).
+include optional=true "overrides.kdl"
+
 // Overrides for DMS binds; must come after the includes so they win.
 // Up/Down walk windows in the column, then spill over into the next workspace.
 binds {

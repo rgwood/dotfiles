@@ -45,6 +45,9 @@
       ~/.config/niri/config.kdl:
             path: linux/niri/config.kdl
             if: '[[ "$(uname)" == "Linux" ]]'
+      ~/.config/niri/overrides.kdl:
+            path: linux/niri/overrides.kdl
+            if: '[[ "$(uname)" == "Linux" ]]'
       # DMS writes the other files in ~/.config/niri/dms/, but binds.kdl is ours
       # (DMS only edits it from its Keybinds settings page)
       ~/.config/niri/dms/binds.kdl:
