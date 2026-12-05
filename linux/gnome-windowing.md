@@ -220,18 +220,19 @@ Then it copies the three files in [`linux/keyd/`](keyd/) to `/etc/keyd/`:
   of `[main]`.
 - **`default.conf`**: `[ids] *` (every keyboard, minus ydotool's virtual one
   and the foot pedal), then `include common`.
-- **`framework.conf`**: matches only the Framework's built-in keyboard
-  (`0001:0001`, "AT Translated Set 2 keyboard"), includes `common`, and
-  swaps Super and left Alt. An explicit id beats the wildcard, so this
-  keyboard gets this file instead of `default.conf`.
+- **`framework.conf`**: matches only keyboards with a PC-style bottom row:
+  the Framework's built-in keyboard (`0001:0001`, "AT Translated Set 2
+  keyboard") and the Logitech ERGO K860 in PC mode (`046d:4088`). Includes
+  `common` and swaps Super and left Alt. An explicit id beats the wildcard,
+  so these keyboards get this file instead of `default.conf`.
 
-### Why swap Super and Alt on the laptop?
+### Why swap Super and Alt on the laptop (and the K860)?
 
-The Framework's bottom row is PC-style: Ctrl, Fn, **Super, Alt**, Space. On a
-Mac, and on the Logitech ERGO K860 in Mac mode (hold Fn+O for 3 seconds), the
+The Framework's bottom row is PC-style: Ctrl, Fn, **Super, Alt**, Space. So is
+the Logitech ERGO K860's in PC mode (hold Fn+P for 3 seconds). On a Mac the
 key next to the space bar is Cmd, which Linux sees as Super. On niri, where
 Super is `Mod` for nearly everything, having that key in a different place on
-each keyboard is maddening. So the laptop gets this:
+each keyboard is maddening. So both keyboards get this:
 
 ```
 [main]
@@ -249,7 +250,12 @@ include common
 > way keyd's default bindings for the real modifier keys work.
 
 > Doing this with xkb's `altwin:swap_alt_win` instead would swap *every*
-> keyboard at once, including the K860, which is already right in Mac mode.
+> keyboard at once, including any keyboard that's already Mac-style.
+
+> The K860 used to sit in Mac mode (Fn+O), which puts Cmd next to the space
+> bar with no keyd help. But Mac mode also turns some keys into Mac shortcuts:
+> Print Screen sends Super+Shift+3, which niri reads as "move column to
+> workspace 3". PC mode plus the swap avoids that.
 
 > The `-2333:6666` and `-29ea:0100` lines matter if you use voice dictation
 > ([dictation.md](dictation.md)): `[ids] *` makes keyd grab *every* keyboard,
