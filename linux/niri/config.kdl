@@ -285,10 +285,12 @@ binds {
     // listed in the [hyper:M] section of linux/keyd/common; every other Caps+key
     // is plain Super. Thumb-Super moves focus; Caps moves the window, like the old
     // Mac (Karabiner+BTT) and GNOME (Tiling Assistant) setups.
-    // Left/Right step through preset-column-widths (1/3, 1/2, 2/3, full). "Snap to
-    // half" has no position in a scrolling layout, so only the width part survives.
-    Ctrl+Alt+Shift+Super+Left  hotkey-overlay-title="Narrower Column (Preset)" { switch-preset-column-width-back; }
-    Ctrl+Alt+Shift+Super+Right hotkey-overlay-title="Wider Column (Preset)"    { switch-preset-column-width; }
+    // Left/Right move the column, and at the edge of a monitor carry it onto the
+    // next one, so the monitors act like one long strip. Up/Down move the window
+    // within its column, or to the next workspace at the top/bottom.
+    // Preset widths/heights are still on Mod+R / Mod+Shift+R.
+    Ctrl+Alt+Shift+Super+Left  hotkey-overlay-title="Move Column Left (or to Monitor)"   { move-column-left-or-to-monitor-left; }
+    Ctrl+Alt+Shift+Super+Right hotkey-overlay-title="Move Column Right (or to Monitor)"  { move-column-right-or-to-monitor-right; }
     Ctrl+Alt+Shift+Super+Up    hotkey-overlay-title="Move Window Up (or to Workspace)"   { move-window-up-or-to-workspace-up; }
     Ctrl+Alt+Shift+Super+Down  hotkey-overlay-title="Move Window Down (or to Workspace)" { move-window-down-or-to-workspace-down; }
     // "Restore" from the Mac setup: back to the default column width.
