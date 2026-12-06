@@ -49,11 +49,13 @@ input {
     // warp-mouse-to-focus
 
     // Focus windows and outputs automatically when moving the mouse into them.
-    // max-scroll-amount caps how far hovering may scroll the view to bring a window
-    // fully on screen. "0%" turned out too strict: neighbouring columns are often a
-    // few pixels off-screen, so hover only ever worked across monitors. 25% lets
-    // mostly-visible columns take focus without yanking far-off ones into view.
-    focus-follows-mouse max-scroll-amount="25%"
+    // Hover focus is only for getting keyboard shortcuts into the window under the
+    // mouse, not for scrolling the view, so it should skip windows that are cut off
+    // at the screen edge. max-scroll-amount caps how far hovering may scroll the
+    // view. "0%" is too strict: at fractional scales niri's rounding leaves
+    // neighbouring columns a pixel or two off-screen (niri issue #1402), so hover
+    // only worked across monitors. 2% allows those pixel nudges and nothing more.
+    focus-follows-mouse max-scroll-amount="2%"
 }
 
 // You can configure outputs by their name, which you can find
