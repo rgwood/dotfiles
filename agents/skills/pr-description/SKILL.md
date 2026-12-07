@@ -1,6 +1,6 @@
 ---
 name: pr-description
-description: Write PR descriptions in Reilly's voice using GOV.UK clarity principles — plain English, active voice, front-loaded content, and concrete evidence. Use when writing or drafting a PR description, or when creating a PR.
+description: Write PR descriptions in Reilly's voice — plain English, active voice, front-loaded content, and concrete evidence. Use when writing or drafting a PR description, or when creating a PR.
 user-invokable: true
 args:
   - name: target
@@ -8,7 +8,7 @@ args:
     required: false
 ---
 
-Write PR descriptions that a non-specialist and an expert both grasp on first read — without losing any substance, nuance or precision. Open the writing up, do not dumb it down. This skill merges GOV.UK content design principles with Reilly's personal voice and PR conventions.
+Write PR descriptions that a non-specialist and an expert both grasp on first read — without losing any substance, nuance or precision. Open the writing up, do not dumb it down. Clarity ideas borrowed from GOV.UK (short sentences, plain words, front-loading) serve Reilly's voice; when they clash, Reilly's voice wins.
 
 Read the diff and commits carefully before writing.
 
@@ -53,8 +53,7 @@ Good titles:
   - solve, fix or deal with, not tackle or combat
   - effect on, not impact on (do not use impact as a verb)
 - Avoid metaphors and clichés: drive, unlock, deep dive, robust, key, ring-fence, hub, portal, landscape, ecosystem, going forward
-- Avoid Latin abbreviations. Write "for example" not "eg", "that is" not "ie", "and so on" or "such as" not "etc". They confuse screen readers and some readers. Internet abbreviations like "IMO", "FWIW", "idk" are fine — they are informal, not jargon
-- Contractions are fine for a warmer tone (I'll, we'll, don't), but write "cannot", not "can't". Avoid "should've", "could've", "would've"
+- Contractions are fine (I'll, don't, can't). So are internet abbreviations like "IMO", "FWIW", "idk"
 
 ## Structure
 
@@ -127,10 +126,10 @@ Lead with motivation, then use a numbered list for the specifics, inside the `<d
 
 ## Headers
 
-Use headers for complex PRs only — when they serve the content. Sentence case, no full stop, no dash, no question mark. Keep them under about 65 characters. Draw from this repertoire as needed:
+Use headers for complex PRs only — when they serve the content. Keep them short. Draw from this repertoire as needed:
 
-- `# Description` / `# What` / `## Summary`
-- `# Why` / `## Context` / `## Motivation`
+- `# Description` / `# What?` / `## Summary`
+- `# Why?` / `## Context` / `## Motivation`
 - `## Deets` / `# Details`
 - `## Before` / `## After` (with screenshots)
 - `## Future work`
@@ -139,9 +138,7 @@ Use headers for complex PRs only — when they serve the content. Sentence case,
 
 ## Lists
 
-Introduce a bulleted list with a lead-in line that ends in a colon. Start each bullet lowercase. Keep each to one idea. No "and" or "or" after each item, no semicolons, no full stop after the last bullet (unless a bullet is itself a full sentence).
-
-Use a numbered list only for a sequence the reader follows in order, or for ordered items in a change log. Numbered items are full sentences and end with a full stop.
+Keep each bullet to one idea. Use a numbered list for a sequence, or for multi-part changes you refer back to ("1) would be just a few lines...").
 
 ## PR-type patterns
 
@@ -164,11 +161,8 @@ Use a numbered list only for a sequence the reader follows in order, or for orde
 
 ## Formatting
 
-- Do not use bold or italics for emphasis. Plain words and good structure carry the meaning. Bold is acceptable only to name a literal interface element in an instruction (for example: select Save)
-- Do not use exclamation marks, except sparingly for natural deadpan humor: "Is it dumb? Yes. Does it solve this one person's very specific problem? Also yes!"
-- Do not use ALL CAPS for emphasis
-- Numbers: write "one" but use numerals from 2 upwards (2, 9, 25). Use the % symbol with numerals (50%)
-- Dates: write "4 June 2026" (no comma, no "th"). Use "to" for ranges ("4 to 8 June")
+- Don't sprinkle bold or ALL CAPS for emphasis. Plain words and good structure carry the meaning
+- Exclamation marks are fine sparingly, for natural deadpan humor
 
 ## Screenshots
 
@@ -195,8 +189,7 @@ Then explain the mechanism clearly with numbered steps or code.
 
 - Is the single most important thing first?
 - Could a non-expert understand every sentence on first read?
-- Is every sentence active, short and one idea?
 - Is the detail level right for the change size — not over-explained, not under-explained?
-- Have you removed all bold and italic emphasis, jargon, Latin abbreviations and marketing language?
-- Is everything in sentence case, with descriptive headings?
+- Have you cut jargon, filler and marketing language?
+- Does it sound like Reilly, not a press release?
 - Could you cut any more words without losing meaning? If yes, cut them.

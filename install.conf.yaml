@@ -72,27 +72,20 @@
             glob: true
             path: bin/*
       ~/justfile: just/global-justfile
-      ~/.claude/CLAUDE.md: agents/CLAUDE.md
-      ~/.claude/AGENTS.md: agents/AGENTS.md
+      # agents/AGENTS.md is the one global instruction file for every agent
+      ~/.claude/CLAUDE.md: agents/AGENTS.md
       ~/.codex/AGENTS.md: agents/AGENTS.md
+      ~/.config/opencode/AGENTS.md: agents/AGENTS.md
+      ~/.gemini/GEMINI.md: agents/AGENTS.md
       ~/.claude/settings.json: agents/claude.user.settings.json
       ~/.claude/statusline-command.sh: agents/statusline-command.sh
-      ~/.claude/skills/pr-description:
-            path: agents/skills/pr-description
-      ~/.claude/skills/explain-diff-html:
-            path: agents/skills/explain-diff-html
-      ~/.claude/skills/govuk-style:
-            path: agents/skills/govuk-style
-      ~/.claude/skills/publish-site:
-            path: agents/skills/publish-site
-      ~/.codex/skills/pr-description:
-            path: agents/skills/pr-description
-      ~/.codex/skills/explain-diff-html:
-            path: agents/skills/explain-diff-html
-      ~/.codex/skills/govuk-style:
-            path: agents/skills/govuk-style
-      ~/.codex/skills/publish-site:
-            path: agents/skills/publish-site
+      # Claude only reads ~/.claude/skills; Codex, opencode and Gemini read ~/.agents/skills
+      ~/.claude/skills/:
+            glob: true
+            path: agents/skills/*
+      ~/.agents/skills/:
+            glob: true
+            path: agents/skills/*
 
 - create:
       - ~/bin

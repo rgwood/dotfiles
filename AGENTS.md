@@ -32,3 +32,9 @@ in `zsh/zshrc`, `nu/env.nu`, and `nu/config.nu`. **Keep them in sync manually
 — no codegen.** When changing PATH or a shared alias, update all three files.
 
 `lg` is shared through `bin/lg` rather than separate shell aliases.
+
+## Coding agents
+
+`agents/AGENTS.md` is the single global instruction file, linked into Claude
+(`~/.claude/CLAUDE.md`), Codex, opencode and Gemini. Skills in `agents/skills/`
+are linked into `~/.claude/skills/` and the shared `~/.agents/skills/`.

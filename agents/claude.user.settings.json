@@ -3,12 +3,6 @@
     "commit": "",
     "pr": ""
   },
-  "permissions": {
-    "allow": [
-      "Bash(cat:*)",
-      "WebFetch"
-    ]
-  },
   "model": "opus[1m]",
   "statusLine": {
     "type": "command",
@@ -27,7 +21,6 @@
   },
   "effortLevel": "low",
   "tui": "fullscreen",
-  "skipDangerousModePermissionPrompt": true,
   "agentPushNotifEnabled": true,
   "voiceEnabled": true
 }
