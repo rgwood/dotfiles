@@ -29,7 +29,8 @@ input {
             // from org.freedesktop.locale1. You can control these using
             // localectl set-x11-keymap.
 
-            // macOS-style Option dead keys on Right Alt (RAlt+e e → é, etc.)
+            // macOS-style Option dead keys on AltGr (Option+e e → é, etc.); keyd sends
+            // AltGr from the key in the Option position, see linux/keyd/common
             layout "us"
             variant "mac"
         }
