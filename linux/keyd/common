@@ -33,3 +33,26 @@ up = C-A-S-M-up
 down = C-A-S-M-down
 z = C-A-S-M-z
 d = C-A-S-M-d
+
+# The Option key: whichever key sits where Option does on a Mac (physical
+# left Alt on most keyboards, the Super key on the Framework after the swap in
+# framework.conf). Held, it's plain Alt, except for the keys below, which send
+# AltGr+key instead. niri's xkb layout is us(mac), whose AltGr level copies
+# the macOS Option layer, so Option+e then e = é, Option+c = ç, and so on.
+# (Right Alt can't be AltGr: it's the Menu key above.)
+[option:A]
+e = G-e
+grave = G-grave
+i = G-i
+u = G-u
+n = G-n
+c = G-c
+q = G-q
+backslash = G-backslash
+minus = G-minus
+
+# Mod+Option+I / Mod+Option+N would otherwise send accent keys and break
+# niri's Mod+Alt+I (idle inhibit) and Mod+Alt+N (night mode) binds.
+[meta+option]
+i = M-A-i
+n = M-A-n

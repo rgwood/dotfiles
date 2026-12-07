@@ -217,7 +217,11 @@ Then it copies the three files in [`linux/keyd/`](keyd/) to `/etc/keyd/`:
   Super, except arrows/Z/D send Ctrl+Alt+Shift+Super so niri can give "Caps +
   key" its own window-placement binds (bottom of `linux/niri/config.kdl`).
   Because of that trailing section, `include common` must be the last line
-  of `[main]`.
+  of `[main]`. After that comes an `[option:A]` layer: the key in the Mac
+  Option position is plain Alt, except a handful of Option+key combos (e,
+  grave, i, u, n, c, q, backslash, minus) send AltGr+key, which niri's `us(mac)` xkb layout turns into macOS-style accent
+  dead keys (Option+e then e = é). It's bound with `overload(option, noop)`
+  so a lone tap doesn't open app menu bars.
 - **`default.conf`**: `[ids] *` (every keyboard, minus ydotool's virtual one
   and the foot pedal), then `include common`.
 - **`framework.conf`**: matches only keyboards with a PC-style bottom row:

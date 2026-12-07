@@ -28,6 +28,10 @@ input {
             // If this section is empty, niri will fetch xkb settings
             // from org.freedesktop.locale1. You can control these using
             // localectl set-x11-keymap.
+
+            // macOS-style Option dead keys on Right Alt (RAlt+e e → é, etc.)
+            layout "us"
+            variant "mac"
         }
 
         // Enable numlock on startup, omitting this setting disables it.
