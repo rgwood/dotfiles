@@ -189,6 +189,33 @@ Notes:
 - If dictation ever behaves strangely, remember this shim exists
   (`which ydotool` should remind you).
 
+#### The `wtype` shim (niri)
+
+On compositors other than GNOME and KDE, Handy presses the paste keys with
+`wtype` if it's installed, even when the typing tool is set to ydotool.
+Firefox (seen on 162.0.2) gets that Shift+Insert but doesn't paste, probably
+because `wtype` makes up its own keymap and Firefox sees the key as
+`code=Escape`. Real keycodes work fine.
+
+So `~/.cargo/bin/wtype` sends that one combo through ydotool and passes
+everything else to the real `wtype`:
+
+```sh
+cat > ~/.cargo/bin/wtype << 'EOF'
+#!/bin/sh
+case "$*" in
+    "-M shift -k Insert" | "-M shift -k Insert -m shift")
+        # 42 = KEY_LEFTSHIFT, 110 = KEY_INSERT
+        exec /usr/local/bin/ydotool key 42:1 110:1 110:0 42:0
+        ;;
+esac
+exec /usr/bin/wtype "$@"
+EOF
+chmod +x ~/.cargo/bin/wtype
+```
+
+Handy's log still says "Using wtype for key combo" with the shim in place.
+
 #### Auto-submit (pressing Enter after dictation) — removed
 
 The shim used to also press Enter after each transcript, because Handy's own
@@ -298,6 +325,7 @@ Every row below is a failure mode I actually hit, in order:
 | Log says "pasted successfully", no text, ydotool is 0.1.x | Ubuntu's ydotool package is broken | build 1.0.4+ from source (step 2) |
 | "Failed to Paste Text" / log "ydotool failed" | client/daemon socket path mismatch | daemon must listen on `/run/user/UID/.ydotool_socket` (step 3) |
 | ydotool works manually but dictation types nothing, log says success | **overlay stealing focus** | disable the overlay (step 6) |
+| Dictation works everywhere except Firefox (niri) | Firefox ignores `wtype`'s Shift+Insert | the `wtype` shim (step 7) |
 | Everything worked, then broke after re-running gnome-windowing.sh | keyd config rewritten without the exclusion | re-add `-2333:6666` (step 4) |
 | Pedal PTT dead but keyboard F1 works | daemon not running, or keyd re-grabbed the pedal | `journalctl --user -u handy-ptt` — a "grab … Device or resource busy" warning means keyd; re-add `-29ea:0100` (step 8) |
 | F1 does nothing (no toggle, no PTT) | keyd remapped F1→F24 but daemon isn't watching keyd's virtual keyboard | check `journalctl --user -u handy-ptt` for "warning: open /dev/input/eventN" (needs the udev uaccess rule, step 8); or `sudo systemctl restart keyd` |
