@@ -10,9 +10,15 @@
 Blockenheimer: given a Bluesky post URL, add the author and everyone who
 liked it to a block list.
 
+Accounts listed in ~/.config/blockenheimer/never_block.txt (or under
+$XDG_CONFIG_HOME) are never added, and are removed from the list on every run
+if they're on it. One handle or DID per line, # for comments. The file must
+exist, but it can be empty.
+
 Usage:
     blockenheimer <bsky-post-url>
     blockenheimer --dry-run <bsky-post-url>
+    blockenheimer            # just remove never-block accounts from the list
 
 To use this yourself, edit the CONFIGURATION section below and set the
 BLOCKENHEIMER_APP_PASSWORD environment variable to an app password
@@ -59,8 +65,20 @@ def cache_path() -> Path:
     return Path(base) / "blockenheimer" / "list_members.json"
 
 
-def load_cached_members(list_uri: str) -> set[str] | None:
-    """Return cached list members if fresh and matching list_uri, else None."""
+def load_never_block() -> list[str]:
+    """Read the never-block accounts, which live outside the (public) repo."""
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    path = Path(base) / "blockenheimer" / "never_block.txt"
+    try:
+        lines = path.read_text().splitlines()
+    except FileNotFoundError:
+        # Fail closed: carrying on would block people who are meant to be safe.
+        sys.exit(f"Error: {path} not found (create it, even if empty)")
+    return [acct for line in lines if (acct := line.partition("#")[0].strip())]
+
+
+def load_cached_members(list_uri: str) -> dict[str, str] | None:
+    """Return cached {member_did: listitem_uri} if fresh and matching list_uri, else None."""
     try:
         data = json.loads(cache_path().read_text())
         if data["list_uri"] != list_uri:
@@ -69,21 +87,24 @@ def load_cached_members(list_uri: str) -> set[str] | None:
         if datetime.now(timezone.utc) - updated_at > CACHE_TTL:
             return None
         members = data["members"]
-        if not all(isinstance(m, str) for m in members):
+        # Older caches stored a plain list of DIDs; treat those as stale.
+        if not isinstance(members, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in members.items()
+        ):
             return None
-        return set(members)
+        return members
     except (OSError, ValueError, TypeError, KeyError):
         return None
 
 
-def save_cached_members(list_uri: str, members: set[str]) -> None:
+def save_cached_members(list_uri: str, members: dict[str, str]) -> None:
     """Write list members to the cache file atomically."""
     path = cache_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "list_uri": list_uri,
         "updated_at": datetime.now(timezone.utc).isoformat(),
-        "members": sorted(members),
+        "members": dict(sorted(members.items())),
     }
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(payload))
@@ -112,15 +133,15 @@ def get_all_likes(client: Client, post_uri: str) -> list[str]:
         cursor = resp.cursor
 
 
-def get_existing_list_members(client: Client, list_uri: str) -> set[str]:
-    """Get all DIDs already on the list."""
-    members: set[str] = set()
+def get_existing_list_members(client: Client, list_uri: str) -> dict[str, str]:
+    """Get everyone already on the list, as {did: listitem_uri}."""
+    members: dict[str, str] = {}
     cursor: str | None = None
     while True:
         resp = client.app.bsky.graph.get_list(
             models.AppBskyGraphGetList.Params(list=list_uri, limit=100, cursor=cursor)
         )
-        members.update(item.subject.did for item in resp.items)
+        members.update((item.subject.did, item.uri) for item in resp.items)
         if not resp.cursor:
             return members
         cursor = resp.cursor
@@ -149,10 +170,10 @@ def get_connected_accounts(client: Client, actor: str) -> dict[str, str]:
         cursor = resp.cursor
 
 
-def add_to_list(client: Client, list_uri: str, did: str) -> None:
-    """Add a single DID to the block list."""
+def add_to_list(client: Client, list_uri: str, did: str) -> str:
+    """Add a single DID to the block list. Returns the new listitem URI."""
     assert client.me is not None
-    client.app.bsky.graph.listitem.create(
+    resp = client.app.bsky.graph.listitem.create(
         client.me.did,
         models.AppBskyGraphListitem.Record(
             subject=did,
@@ -160,6 +181,32 @@ def add_to_list(client: Client, list_uri: str, did: str) -> None:
             created_at=client.get_current_time_iso(),
         ),
     )
+    return resp.uri
+
+
+def remove_from_list(client: Client, listitem_uri: str) -> None:
+    """Delete a listitem record, removing that account from the block list."""
+    assert client.me is not None
+    client.com.atproto.repo.delete_record(
+        models.ComAtprotoRepoDeleteRecord.Data(
+            repo=client.me.did,
+            collection="app.bsky.graph.listitem",
+            rkey=listitem_uri.rsplit("/", 1)[-1],
+        )
+    )
+
+
+def resolve_did(client: Client, handle_or_did: str) -> str | None:
+    """Resolve a handle to a DID (DIDs pass through). None if it can't be resolved."""
+    if handle_or_did.startswith("did:"):
+        return handle_or_did
+    try:
+        return client.com.atproto.identity.resolve_handle(
+            models.ComAtprotoIdentityResolveHandle.Params(handle=handle_or_did)
+        ).did
+    except Exception as e:
+        log(f"Warning: couldn't resolve never-block account @{handle_or_did}: {e}")
+        return None
 
 
 def log(msg: str) -> None:
@@ -170,11 +217,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Add a Bluesky post's author and everyone who liked it to a block list."
     )
-    parser.add_argument("post_url", help="a bsky.app post URL")
+    parser.add_argument(
+        "post_url",
+        nargs="?",
+        help="a bsky.app post URL (omit to only remove never-block accounts from the list)",
+    )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="show who would be blocked without changing the list",
+        help="show what would change without changing the list",
     )
     args = parser.parse_args()
 
@@ -184,12 +235,53 @@ def main() -> None:
     if not app_password:
         sys.exit(f"Error: {APP_PASSWORD_ENV_VAR} environment variable not set")
 
-    post_handle, post_rkey = parse_post_url(args.post_url)
+    # Check the URL before touching anything, so a typo can't change the list
+    post = parse_post_url(args.post_url) if args.post_url else None
 
     log("Logging in...")
     client = Client(request=Request(timeout=30.0))
     client.login(LOGIN_HANDLE, app_password)
     assert client.me is not None
+
+    # Resolve never-block accounts up front; refuse to run if any can't be
+    # resolved, so nobody on that list can slip through.
+    never_block: dict[str, str] = {}  # did -> as written in the file
+    for acct in load_never_block():
+        did = resolve_did(client, acct)
+        if did is None:
+            sys.exit("Error: fix never_block.txt (or use DIDs) before running.")
+        never_block[did] = acct
+
+    list_uri = f"at://{client.me.did}/app.bsky.graph.list/{LIST_RKEY}"
+
+    # Check who's already on the list. With no post URL this is an explicit
+    # cleanup run, so skip the cache and fetch the list fresh.
+    existing = load_cached_members(list_uri) if post else None
+    if existing is None:
+        log("Fetching existing list members...")
+        existing = get_existing_list_members(client, list_uri)
+        log(f"List already has {len(existing)} members")
+        if not args.dry_run:
+            save_cached_members(list_uri, existing)
+    else:
+        log(f"Using cached list ({len(existing)} members)")
+
+    # Remove any never-block accounts that are on the list
+    to_unblock = sorted(existing.keys() & never_block.keys(), key=never_block.__getitem__)
+    for did in to_unblock:
+        if args.dry_run:
+            log(f"Dry run: would remove @{never_block[did]} from the block list")
+            continue
+        remove_from_list(client, existing.pop(did))
+        log(f"Removed @{never_block[did]} from the block list")
+    if to_unblock and not args.dry_run:
+        save_cached_members(list_uri, existing)
+    if not to_unblock:
+        log("No never-block accounts on the list.")
+
+    if post is None:
+        return
+    post_handle, post_rkey = post
 
     # Resolve the post author to a DID and build the post's AT URI
     if post_handle.startswith("did:"):
@@ -210,6 +302,13 @@ def main() -> None:
     to_block.add(post_did)
     to_block.discard(client.me.did)
 
+    skipped_never = to_block & never_block.keys()
+    if skipped_never:
+        log(f"Skipping {len(skipped_never)} never-block accounts:")
+        for did in sorted(skipped_never, key=never_block.__getitem__):
+            log(f"  @{never_block[did]}")
+        to_block -= skipped_never
+
     # Don't block anyone connected to our accounts (follows or followers)
     protected: dict[str, str] = {}  # did -> handle
     for acct in [LOGIN_HANDLE, *PROTECTED_ACCOUNTS]:
@@ -222,18 +321,7 @@ def main() -> None:
             log(f"  @{protected[did]}")
         to_block -= skipped
 
-    # Check who's already on the list (cached for up to a week)
-    list_uri = f"at://{client.me.did}/app.bsky.graph.list/{LIST_RKEY}"
-    existing = load_cached_members(list_uri)
-    if existing is None:
-        log("Fetching existing list members...")
-        existing = get_existing_list_members(client, list_uri)
-        log(f"List already has {len(existing)} members")
-        save_cached_members(list_uri, existing)
-    else:
-        log(f"Using cached list ({len(existing)} members)")
-
-    new_dids = to_block - existing
+    new_dids = to_block - existing.keys()
     if not new_dids:
         log("Everyone is already on the list. Nothing to do.")
         return
@@ -245,13 +333,14 @@ def main() -> None:
         return
 
     log(f"Adding {len(new_dids)} new accounts to block list...")
-    for i, did in enumerate(new_dids, 1):
-        add_to_list(client, list_uri, did)
-        log(f"  [{i}/{len(new_dids)}] Added {did}")
-        if i < len(new_dids):
-            time.sleep(0.1)
-
-    save_cached_members(list_uri, existing | new_dids)
+    try:
+        for i, did in enumerate(new_dids, 1):
+            existing[did] = add_to_list(client, list_uri, did)
+            log(f"  [{i}/{len(new_dids)}] Added {did}")
+            if i < len(new_dids):
+                time.sleep(0.1)
+    finally:
+        save_cached_members(list_uri, existing)
 
     already = len(to_block) - len(new_dids)
     log(f"\nDone! Added {len(new_dids)} accounts to the block list.")
