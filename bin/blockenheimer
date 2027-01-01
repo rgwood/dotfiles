@@ -18,6 +18,7 @@ exist, but it can be empty.
 Usage:
     blockenheimer <bsky-post-url>
     blockenheimer --dry-run <bsky-post-url>
+    blockenheimer --check <bsky-post-url>   # just show likers I follow or who follow me
     blockenheimer            # just remove never-block accounts from the list
 
 To use this yourself, edit the CONFIGURATION section below and set the
@@ -119,6 +120,17 @@ def parse_post_url(url: str) -> tuple[str, str]:
     return m.group(1), m.group(2)
 
 
+def resolve_post(client: Client, handle_or_did: str, rkey: str) -> tuple[str, str]:
+    """Resolve a post to (author_did, at_uri)."""
+    if handle_or_did.startswith("did:"):
+        did = handle_or_did
+    else:
+        did = client.com.atproto.identity.resolve_handle(
+            models.ComAtprotoIdentityResolveHandle.Params(handle=handle_or_did)
+        ).did
+    return did, f"at://{did}/app.bsky.feed.post/{rkey}"
+
+
 def get_all_likes(client: Client, post_uri: str) -> list[str]:
     """Get all DIDs that liked a post, paginating through results."""
     dids: list[str] = []
@@ -147,27 +159,63 @@ def get_existing_list_members(client: Client, list_uri: str) -> dict[str, str]:
         cursor = resp.cursor
 
 
-def get_connected_accounts(client: Client, actor: str) -> dict[str, str]:
-    """Get everyone an account follows or is followed by, as {did: handle}."""
-    connected: dict[str, str] = {}
+def get_follows(client: Client, actor: str) -> dict[str, str]:
+    """Get everyone an account follows, as {did: handle}."""
+    follows: dict[str, str] = {}
     cursor: str | None = None
     while True:
         resp = client.app.bsky.graph.get_follows(
             models.AppBskyGraphGetFollows.Params(actor=actor, limit=100, cursor=cursor)
         )
-        connected.update((f.did, f.handle) for f in resp.follows)
+        follows.update((f.did, f.handle) for f in resp.follows)
         if not resp.cursor:
-            break
+            return follows
         cursor = resp.cursor
-    cursor = None
+
+
+def get_followers(client: Client, actor: str) -> dict[str, str]:
+    """Get everyone who follows an account, as {did: handle}."""
+    followers: dict[str, str] = {}
+    cursor: str | None = None
     while True:
         resp = client.app.bsky.graph.get_followers(
             models.AppBskyGraphGetFollowers.Params(actor=actor, limit=100, cursor=cursor)
         )
-        connected.update((f.did, f.handle) for f in resp.followers)
+        followers.update((f.did, f.handle) for f in resp.followers)
         if not resp.cursor:
-            return connected
+            return followers
         cursor = resp.cursor
+
+
+def check_likes(client: Client, post_uri: str) -> None:
+    """Print everyone who liked a post and follows, or is followed by, our accounts."""
+    log("Fetching likes...")
+    likers = set(get_all_likes(client, post_uri))
+    log(f"Found {len(likers)} likes")
+
+    follows: dict[str, str] = {}
+    followers: dict[str, str] = {}
+    for acct in [LOGIN_HANDLE, *PROTECTED_ACCOUNTS]:
+        log(f"Fetching follows+followers for {acct}...")
+        follows.update(get_follows(client, acct))
+        followers.update(get_followers(client, acct))
+
+    handles = followers | follows
+    # Our accounts can follow each other, but we don't need to hear about ourselves
+    ours = {LOGIN_HANDLE, *PROTECTED_ACCOUNTS}
+    connected = {did for did in likers & handles.keys() if handles[did] not in ours}
+    if not connected:
+        print("Nobody you follow or who follows you liked this post.")
+        return
+    print(f"Likes from people you follow or who follow you: {len(connected)}")
+    for did in sorted(connected, key=handles.__getitem__):
+        if did in follows and did in followers:
+            relation = "mutual"
+        elif did in follows:
+            relation = "you follow them"
+        else:
+            relation = "follows you"
+        print(f"  @{handles[did]} ({relation})")
 
 
 def add_to_list(client: Client, list_uri: str, did: str) -> str:
@@ -222,12 +270,21 @@ def main() -> None:
         nargs="?",
         help="a bsky.app post URL (omit to only remove never-block accounts from the list)",
     )
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--dry-run",
         action="store_true",
         help="show what would change without changing the list",
     )
+    mode.add_argument(
+        "--check",
+        action="store_true",
+        help="just show who liked the post that you follow or who follows you; "
+        "never changes the list",
+    )
     args = parser.parse_args()
+    if args.check and not args.post_url:
+        parser.error("--check needs a post URL")
 
     app_password = os.environ.get(APP_PASSWORD_ENV_VAR) or os.environ.get(
         "MYBLOCKENHEIMER_API_KEY"  # old name, kept for backward compatibility
@@ -242,6 +299,11 @@ def main() -> None:
     client = Client(request=Request(timeout=30.0))
     client.login(LOGIN_HANDLE, app_password)
     assert client.me is not None
+
+    if args.check and post:
+        _, post_uri = resolve_post(client, *post)
+        check_likes(client, post_uri)
+        return
 
     # Resolve never-block accounts up front; refuse to run if any can't be
     # resolved, so nobody on that list can slip through.
@@ -281,17 +343,7 @@ def main() -> None:
 
     if post is None:
         return
-    post_handle, post_rkey = post
-
-    # Resolve the post author to a DID and build the post's AT URI
-    if post_handle.startswith("did:"):
-        post_did = post_handle
-    else:
-        resolved = client.com.atproto.identity.resolve_handle(
-            models.ComAtprotoIdentityResolveHandle.Params(handle=post_handle)
-        )
-        post_did = resolved.did
-    post_uri = f"at://{post_did}/app.bsky.feed.post/{post_rkey}"
+    post_did, post_uri = resolve_post(client, *post)
 
     log("Fetching likes...")
     liker_dids = get_all_likes(client, post_uri)
@@ -313,7 +365,8 @@ def main() -> None:
     protected: dict[str, str] = {}  # did -> handle
     for acct in [LOGIN_HANDLE, *PROTECTED_ACCOUNTS]:
         log(f"Fetching follows+followers for {acct}...")
-        protected.update(get_connected_accounts(client, acct))
+        protected.update(get_follows(client, acct))
+        protected.update(get_followers(client, acct))
     skipped = to_block & protected.keys()
     if skipped:
         log(f"Skipping {len(skipped)} connected accounts:")
